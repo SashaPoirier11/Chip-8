@@ -1,0 +1,17 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include <string.h>
+
+
+typedef struct{unsigned char MEM[4096]; unsigned char V[16]; unsigned short I; unsigned short PC;
+         unsigned short PILE[16]; unsigned char SP; unsigned char TIMER_D; unsigned char TIMER_S; 
+         unsigned char ECRAN[64][32]; unsigned char CLAVIER[16]; bool MOD_ECR;} MEMORY_Type;
+
+
+
+void init_memory(MEMORY_Type *);
+void init_police(unsigned char *);
+void load_ROM(char *, MEMORY_Type *);
+int fetch_decode(MEMORY_Type *);
+void memory_debug(MEMORY_Type *);

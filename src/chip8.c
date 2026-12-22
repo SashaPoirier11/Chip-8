@@ -94,24 +94,28 @@ int fetch_decode(MEMORY_Type * memory) {
 
 
         switch(famille) {
-            case 0x0 : 
-                if(NNN==0x0EE) {
-                    if(memory->SP != 0) {
-                        memory->SP -=1;
-                        memory->PC = memory->PILE[memory->SP];
-                    } else {
-                    fprintf(stderr, "Stack empty, 0x%X : %X \n", memory->PC -2, instru);
-                    return 0;
-                    }
-                } else if(NNN == 0x0E0) {
-                    memset(memory->ECRAN, 0, sizeof(memory->ECRAN));
-                    memory->MOD_ECR = true;
+            case 0x0 :
+                switch(NNN) {
+                    case 0x0EE :
+                        if(memory->SP != 0) {
+                            memory->SP -=1;
+                            memory->PC = memory->PILE[memory->SP];
+                        } else {
+                            fprintf(stderr, "Stack empty, 0x%X : %X \n", memory->PC -2, instru);
+                            return 0;
+                        }
+                        break;
+                    case 0x0E0 :
+                        memset(memory->ECRAN, 0, sizeof(memory->ECRAN));
+                        memory->MOD_ECR = true;
+                        break;
+                    default :
+                        fprintf(stderr, "Erreur, instruction 0x%X inexistante à l'adresse %hu\n", instru, memory->PC);
+                        return 0;
                 }
-                //printf("0x%X : %X famille %hhu \n", memory->PC -2, instru, famille);
                 break;
             case 0x1 : 
                 memory->PC = NNN;
-                //printf("0x%X : %X famille %hhu, NNN=%X\n", memory->PC -2, instru, famille, NNN);
                 break;
             case 0x2 :
                 if(memory->SP < 16) {
@@ -122,35 +126,34 @@ int fetch_decode(MEMORY_Type * memory) {
                     fprintf(stderr, "Stack overflow, 0x%X : %X \n", memory->PC -2, instru);
                     return 0;
                 }
-                //printf("0x%X : %X famille %hhu, NNN=%X\n", memory->PC -2, instru, famille, NNN);
                 break;
             case 0x3 : 
                 if(memory->V[X] == NN) {
                     memory->PC += 2;
                 }
-                //printf("0x%X : %X famille %hhu, X=%hhu, NN=%X\n", memory->PC -2, instru, famille, X, NN);
                 break;
             case 0x4 : 
                 if(memory->V[X] != NN) {
                     memory->PC += 2;
                 }
-                //printf("0x%X : %X famille %hhu, X=%hhu, NN=%X\n", memory->PC -2, instru, famille, X, NN);
                 break;
             case 0x5 :
-                if(N == 0) {
-                    if(memory->V[X] == memory->V[Y]) {
-                        memory->PC += 2;
-                    }
+                switch(N) {
+                    case 0x0 :
+                        if(memory->V[X] == memory->V[Y]) {
+                            memory->PC += 2;
+                        }
+                        break;
+                    default :
+                        fprintf(stderr, "Erreur, instruction 0x%X inexistante à l'adresse %hu\n", instru, memory->PC);
+                        return 0;
                 }
-                //printf("0x%X : %X famille %hhu, X=%hhu, Y=%hhu, N=%hhu\n", memory->PC -2, instru, famille, X, Y, N);
                 break;
             case 0x6 :
                 memory->V[X] = NN;
-                //printf("0x%X : %X famille %hhu, X=%hhu, NN=%X\n", memory->PC -2, instru, famille, X, NN);
                 break;
             case 0x7 :
                 memory->V[X] += NN;
-                //printf("0x%X : %X famille %hhu, X=%hhu, NN=%X\n", memory->PC -2, instru, famille, X, NN);
                 break;
             case 0x8 :
                 switch(N) {
@@ -194,32 +197,31 @@ int fetch_decode(MEMORY_Type * memory) {
                         memory->V[0xF] = (unsigned char) ((res >> 8) & 1);
                         break;
                     default :
-                        fprintf(stderr, "Erreur lors du décodage de l'instruction 0x%X à l'adresse %hu\n", instru, memory->PC);
+                        fprintf(stderr, "Erreur, instruction 0x%X inexistante à l'adresse %hu\n", instru, memory->PC);
                         return 0;
-                        break;
 
                 }
-                //printf("0x%X : %X famille %hhu, X=%hhu, Y=%hhu, N=%hhu\n", memory->PC -2, instru, famille, X, Y, N);
                 break;
             case 0x9 :
-                if(N == 0) {
-                    if(memory->V[X] != memory->V[Y]) {
-                        memory->PC += 2;
-                    }
+                switch(N) {
+                    case 0 :
+                        if(memory->V[X] != memory->V[Y]) {
+                            memory->PC += 2;
+                        }
+                        break;
+                    default :
+                        fprintf(stderr, "Erreur, instruction 0x%X inexistante à l'adresse %hu\n", instru, memory->PC);
+                        return 0;
                 }
-                printf("0x%X : %X famille %hhu, X=%hhu, Y=%hhu, N=%hhu\n", memory->PC -2, instru, famille, X, Y, N);
                 break;
             case 0xA :
                 memory->I = NNN;
-                //printf("0x%X : %X famille %hhu, NNN=%X\n", memory->PC -2, instru, famille, NNN);
                 break;
             case 0xB : 
                 memory->PC = NNN + memory->V[0];
-                //printf("0x%X : %X famille %hhu, NNN=%X\n", memory->PC -2, instru, famille, NNN);
                 break;
             case 0xC :
                 memory->V[X] = (unsigned char)((rand() % 256) & NN);
-                //printf("0x%X : %X famille %hhu, X=%hhu, NN=%X\n", memory->PC -2, instru, famille, X, NN);
                 break;
             case 0xD :
                 unsigned char coo_x_og;
@@ -243,18 +245,88 @@ int fetch_decode(MEMORY_Type * memory) {
                     fprintf(stderr, "Erreur addresse sprites dépasse de la mémoire \n");
                     return 0;
                 }
-                //printf("0x%X : %X famille %hhu, X=%hhu, Y=%hhu, N=%hhu\n", memory->PC -2, instru, famille, X, Y, N);
                 break;
-            case 0xE : 
-                printf("0x%X : %X famille %hhu, X=%hhu, Y=%hhu, N=%hhu\n", memory->PC -2, instru, famille, X, Y, N);
+            case 0xE :
+                switch(NN) {
+                    case 0x9E :
+                        if(memory->CLAVIER[(memory->V[X]) & 0xF]) {
+                            memory->PC += 2;
+                        }
+                        break;
+                    case 0xA1 :
+                        if(!(memory->CLAVIER[(memory->V[X]) & 0xF])) {
+                            memory->PC += 2;
+                        }
+                        break;
+                    default :
+                        fprintf(stderr, "Erreur, instruction 0x%X inexistante à l'adresse %hu\n", instru, memory->PC);
+                        return 0;
+                }
                 break;
-            case 0xF : 
-                printf("0x%X : %X famille %hhu, X=%hhu, Y=%hhu, N=%hhu\n", memory->PC -2, instru, famille, X, Y, N);
+            case 0xF :
+                switch(NN) {
+                    case 0x07 :
+                        memory->V[X] = memory->TIMER_D;
+                        break;
+                    case 0x15 :
+                        memory->TIMER_D = memory->V[X];
+                        break;
+                    case 0x18 :
+                        memory->TIMER_S = memory->V[X];
+                        break;
+                    case 0x0A :
+                        i=0;
+                        while (i<16 && memory->CLAVIER[i]==0) {
+                            i+=1;
+                        }
+                        if(i!=16) memory->V[X] = (unsigned char) i;
+                        else memory->PC -= 2;
+                        break;
+                    case 0x1E :
+                        memory->I += memory->V[X];
+                        break;
+                    case 0x29 :
+                        memory->I = (unsigned short) (0x050 + (memory->V[X] & 0xF) * 5);
+                        break;
+                    case 0x33 :
+                        if(memory->I +2 <= 0xFFF) {
+                            temp = memory->V[X];
+                            memory->MEM[memory->I] = temp / 100;
+                            memory->MEM[memory->I+1] = (temp/10) % 10;
+                            memory->MEM[memory->I+2] = temp %10;
+                        } else {
+                            fprintf(stderr, "Erreur, écriture BCD hors de la mémoire \n");
+                            return 0;
+                        }
+                        break;
+                    case 0x55 :
+                        if(memory->I <= 0xFFF - X) {
+                            for(i=0; i<=X; i++) {
+                                memory->MEM[memory->I+i] = memory->V[i];
+                            }
+                        } else {
+                            fprintf(stderr, "Erreur, sauvegarde des registres vers hors de la mémoire \n");
+                            return 0;
+                        }
+                        break;
+                    case 0x65 :
+                        if(memory->I < 0xFFF - X) {
+                            for(i=0; i<=X; i++) {
+                                memory->V[i] = memory->MEM[memory->I+i];
+                            }
+                        } else {
+                            fprintf(stderr, "Erreur, chargements des registres despuis hors de la mémoire \n");
+                            return 0;
+                        }
+                        break;
+                    default :
+                        fprintf(stderr, "Erreur, instruction 0x%X inexistante à l'adresse %hu\n", instru, memory->PC);
+                        return 0;
+                }
                 break;
             default :
-                fprintf(stderr, "Erreur lors du décodage de l'instruction 0x%X à l'adresse %hu\n", instru, memory->PC);
+                fprintf(stderr, "Erreur, instruction 0x%X inexistante à l'adresse %hu\n", instru, memory->PC);
                 return 0;
-                break;
         }
         return 1;
     }
@@ -301,4 +373,11 @@ void dessine(MEMORY_Type * memory, unsigned short add, unsigned char coo_x, unsi
             memory->V[0xF] |= (old==1) && (b==1);
         }
     }
+}
+
+
+
+void tick_timers(MEMORY_Type * memory) {
+    if(memory->TIMER_D != 0) memory->TIMER_D -= 1;
+    if(memory->TIMER_S != 0) memory->TIMER_S -= 1;
 }

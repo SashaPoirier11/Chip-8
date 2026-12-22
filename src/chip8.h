@@ -16,3 +16,4 @@ void load_ROM(char *, MEMORY_Type *);
 int fetch_decode(MEMORY_Type *);
 void memory_debug(MEMORY_Type *);
 void dessine(MEMORY_Type *, unsigned short, unsigned char, unsigned char);
+void tick_timers(MEMORY_Type *);

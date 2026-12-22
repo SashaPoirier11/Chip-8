@@ -6,7 +6,7 @@
 
 typedef struct{unsigned char MEM[4096]; unsigned char V[16]; unsigned short I; unsigned short PC;
          unsigned short PILE[16]; unsigned char SP; unsigned char TIMER_D; unsigned char TIMER_S; 
-         unsigned char ECRAN[64][32]; unsigned char CLAVIER[16]; bool MOD_ECR;} MEMORY_Type;
+         unsigned char ECRAN[32][64]; unsigned char CLAVIER[16]; bool MOD_ECR;} MEMORY_Type;
 
 
 
@@ -15,3 +15,4 @@ void init_police(unsigned char *);
 void load_ROM(char *, MEMORY_Type *);
 int fetch_decode(MEMORY_Type *);
 void memory_debug(MEMORY_Type *);
+void dessine(MEMORY_Type *, unsigned short, unsigned char, unsigned char);

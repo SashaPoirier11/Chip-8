@@ -77,6 +77,7 @@ int fetch_decode(MEMORY_Type * memory) {
     unsigned int res;
     unsigned char temp;
     unsigned char flag;
+    int i;
 
     if((memory->PC) > 0xFFE) {
         fprintf(stderr, "Erreur PC=0x%X pointe hors de la mémoire \n", memory->PC);
@@ -102,6 +103,9 @@ int fetch_decode(MEMORY_Type * memory) {
                     fprintf(stderr, "Stack empty, 0x%X : %X \n", memory->PC -2, instru);
                     return 0;
                     }
+                } else if(NNN == 0x0E0) {
+                    memset(memory->ECRAN, 0, sizeof(memory->ECRAN));
+                    memory->MOD_ECR = true;
                 }
                 //printf("0x%X : %X famille %hhu \n", memory->PC -2, instru, famille);
                 break;
@@ -217,8 +221,29 @@ int fetch_decode(MEMORY_Type * memory) {
                 memory->V[X] = (unsigned char)((rand() % 256) & NN);
                 //printf("0x%X : %X famille %hhu, X=%hhu, NN=%X\n", memory->PC -2, instru, famille, X, NN);
                 break;
-            case 0xD : 
-                printf("0x%X : %X famille %hhu, X=%hhu, Y=%hhu, N=%hhu\n", memory->PC -2, instru, famille, X, Y, N);
+            case 0xD :
+                unsigned char coo_x_og;
+                unsigned char coo_y;
+                unsigned char coo_y_og;
+                unsigned short add;
+                unsigned short add_og;
+
+                if(memory->I <= (0xFFF - N)) {
+                    coo_x_og = memory->V[X] % 64;
+                    coo_y_og = memory->V[Y] % 32;
+                    add_og = memory->I;
+                    memory->V[0xF] = 0;
+
+                    for(i=1; i<=N; i++) {
+                        coo_y = (unsigned char) (coo_y_og + i -1);
+                        add = (unsigned short) (add_og + i -1);
+                        if(coo_y<32) dessine(memory, add, coo_x_og, coo_y);
+                    }
+                } else {
+                    fprintf(stderr, "Erreur addresse sprites dépasse de la mémoire \n");
+                    return 0;
+                }
+                //printf("0x%X : %X famille %hhu, X=%hhu, Y=%hhu, N=%hhu\n", memory->PC -2, instru, famille, X, Y, N);
                 break;
             case 0xE : 
                 printf("0x%X : %X famille %hhu, X=%hhu, Y=%hhu, N=%hhu\n", memory->PC -2, instru, famille, X, Y, N);
@@ -253,4 +278,27 @@ void memory_debug(MEMORY_Type * memory) {
         printf("PILE[0x%X] : %X  ", i, memory->V[i]);
     }
     printf("\n SP = %X \n", memory->SP);
+    for(int y=0; y<32; y++) {
+        for(int x=0; x<64; x++) {
+            if(memory->ECRAN[y][x]) printf("#");
+            else printf(" ");
+        }
+        printf("\n");
+    }
+}
+
+
+void dessine(MEMORY_Type * memory, unsigned short add, unsigned char coo_x, unsigned char coo_y) {
+    unsigned char i;
+    unsigned char octet = memory->MEM[add];
+    unsigned char b;
+    unsigned char old;
+    for(i=0; i<8; i++) {
+        if(coo_x + i < 64) {
+            b = (octet >> (8-i-1)) & 1;
+            old = memory->ECRAN[coo_y][coo_x + i];
+            memory->ECRAN[coo_y][coo_x + i] ^= b;
+            memory->V[0xF] |= (old==1) && (b==1);
+        }
+    }
 }

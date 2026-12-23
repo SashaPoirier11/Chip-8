@@ -6,7 +6,7 @@
 
 typedef struct{unsigned char MEM[4096]; unsigned char V[16]; unsigned short I; unsigned short PC;
          unsigned short PILE[16]; unsigned char SP; unsigned char TIMER_D; unsigned char TIMER_S; 
-         unsigned char ECRAN[32][64]; unsigned char CLAVIER[16]; bool MOD_ECR;} MEMORY_Type;
+         unsigned char ECRAN[32][64]; unsigned char CLAVIER[16]; bool MOD_ECR; int KEY_PRESSED;} MEMORY_Type;
 
 
 

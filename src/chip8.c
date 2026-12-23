@@ -7,6 +7,7 @@ void init_memory(MEMORY_Type * memory) {
     memory->PC = 0x200;
     init_police(memory->MEM);
     memory->MOD_ECR = true;
+    memory->KEY_PRESSED = -1;
 
     if(DEBUG) {
         int i;
@@ -116,7 +117,7 @@ int fetch_decode_exe(MEMORY_Type * memory) {
                             memory->PC = memory->PILE[memory->SP];
                         } else {
                             fprintf(stderr, "Stack empty, 0x%X : %X \n", memory->PC -2, instru);
-                            return 0;
+                            //return 0;
                         }
                         break;
                     case 0x0E0 :                                                                    // Efface l'écran
@@ -250,7 +251,7 @@ int fetch_decode_exe(MEMORY_Type * memory) {
                     add_og = memory->I;
                     memory->V[0xF] = 0;                                                            // VF = 0 si aucun pixel passe de 1 à 0 (collision)
                     memory->MOD_ECR = true;
-                    
+
                     for(i=1; i<=N; i++) {
                         coo_y = (unsigned char) (coo_y_og + i -1);                                  // coordonnée y de l'octet à dessiner
                         add = (unsigned short) (add_og + i -1);                                     // coordonnée x de l'octet à dessiner
@@ -291,11 +292,20 @@ int fetch_decode_exe(MEMORY_Type * memory) {
                         break;
                     case 0x0A :                                                                     // Attente touche appuyée et on la place dans VX
                         i=0;
-                        while (i<16 && memory->CLAVIER[i]==0) {
+                        while (i<16 && memory->CLAVIER[i]==0) {                                     // Recherche d'une touche appuyée
                             i+=1;
                         }
-                        if(i!=16) memory->V[X] = (unsigned char) i;                                 // Touche pressée trouvée en premier dans VX
-                        else memory->PC -= 2;                                                       // On fait repointer PC sur cette instruction donc pas de blocage du programme
+                        
+                        if(memory->KEY_PRESSED == i) memory->PC -= 2;                                       // Si toujours appuyée on reboucle
+                        else if(memory->KEY_PRESSED != -1 && i>=16) {                               // Si la touche viens d'être lachée on continu
+                            memory->V[X] = (unsigned char) (memory->KEY_PRESSED & 0xF);
+                            memory->KEY_PRESSED = -1;
+                        } else if(memory->KEY_PRESSED == -1 && i<16) {                              // Si la touche viens d'être pressée
+                            memory->KEY_PRESSED = (unsigned char) i;
+                            memory->PC -= 2;
+                        } else {                                                                    // Sinon aucune touche pressée
+                            memory->PC -= 2;
+                        }
                         break;
                     case 0x1E :                                                                     // I = I + VX
                         memory->I += memory->V[X];

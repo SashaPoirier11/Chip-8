@@ -3,6 +3,10 @@
 #include <stdbool.h>
 #include <string.h>
 
+#ifndef DEBUG
+#define DEBUG 0
+#endif
+
 
 typedef struct{unsigned char MEM[4096]; unsigned char V[16]; unsigned short I; unsigned short PC;
          unsigned short PILE[16]; unsigned char SP; unsigned char TIMER_D; unsigned char TIMER_S; 

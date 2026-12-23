@@ -3,7 +3,7 @@ CFLAGS = -std=c99 -g -Wall -Wconversion -Wextra
 .PHONY : clean debug
 
 ./chip8 : ./bin/chip8.o ./bin/platform.o ./bin/main.o
-	gcc -o ./chip8 ./bin/chip8 ./bin/platform.o ./bin/main.o $(CFLAGS) $(shell pkg-config --libs sdl2)
+	gcc -o ./chip8 ./bin/chip8.o ./bin/platform.o ./bin/main.o $(CFLAGS) $(shell pkg-config --libs sdl2)
 
 ./bin/chip8.o : ./src/chip8.c ./src/chip8.h
 	gcc $(CFLAGS) -I ./src/ -c ./src/chip8.c -o ./bin/chip8.o

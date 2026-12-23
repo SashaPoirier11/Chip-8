@@ -6,8 +6,7 @@
 #include <SDL2/SDL.h>
 
 
-
-
+#define FACTEUR 4                                       // Facteur d'agrandissement de l'écran (640,320)
 
 
 int main(int argc, char *argv[]) {
@@ -26,31 +25,31 @@ int main(int argc, char *argv[]) {
     voulu.format = AUDIO_S16SYS;     // chaque échantillon : entier signé 16 bits 
     voulu.channels = 1;              // mono, un seul canal
     voulu.samples = 1024;            // taille du tampon demandé à chaque rappel
-    voulu.callback = rappel_audio;    // ta fonction qui remplit le tampon 
+    voulu.callback = rappel_audio;   // fonction qui génère le son
     voulu.userdata = &etat;          // pointeur transmis à ta fonction 
 
 
-    srand((unsigned int) time(NULL));
-    init_memory(&memory);
+    srand((unsigned int) time(NULL));                                                                   // Initialisation de la graine
+    init_memory(&memory);                                                                               // Initialisation de la machine
     
     if(argc != 2) {
         fprintf(stderr, "Nombre d'argument non correct ./chip8 nom_de_la_ROM \n");
         return EXIT_FAILURE;
     }
 
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {                                                // Initialisation de SDL
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {                                               // Initialisation de SDL
         fprintf(stderr, "SDL_Init : %s\n", SDL_GetError());
         return EXIT_FAILURE;
     }
 
-    peripherique = SDL_OpenAudioDevice(NULL, 0, &voulu, &obtenu, 0);
+    peripherique = SDL_OpenAudioDevice(NULL, 0, &voulu, &obtenu, 0);                                    // Overture du périphérique audio
 
-    if (peripherique == 0) {
+    if (peripherique == 0) {                                                                            // Echec ouverture du périphérique audio
         fprintf(stderr, "SDL_OpenAudioDevice : %s\n", SDL_GetError());
         return EXIT_FAILURE;
     }
 
-    fenetre = SDL_CreateWindow("CHIP-8", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640, 320, 0);  // Création de la fenetre
+    fenetre = SDL_CreateWindow("CHIP-8", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640*FACTEUR, 320*FACTEUR, 0);  // Création de la fenetre
 
     if (fenetre == NULL) {                                                                              // Echec de la création de la fenetre
         fprintf(stderr, "SDL_CreateWindow : %s\n", SDL_GetError());
@@ -69,78 +68,78 @@ int main(int argc, char *argv[]) {
     }
 
 
-    int cycle;
-    int key;
-    status = load_ROM(argv[1], &memory);
+    int cycle;                                                                                          // Cycle d'éxecution
+    int Pkey;                                                                                           // Touche appuyée
+    status = load_ROM(argv[1], &memory);                                                                // Chargement de la ROM
 
     while (status) {
-        Uint32 debut = SDL_GetTicks();
+        Uint32 debut = SDL_GetTicks();                                                                  // Temps début de boucle
 
-        while (SDL_PollEvent(&evenement)) {
-            if (evenement.type == SDL_QUIT) {
+        while (SDL_PollEvent(&evenement)) {                                                             // Dépilement des évènements
+            if (evenement.type == SDL_QUIT) {                                                           // Quitte
                 status = 0;
-            } else if (evenement.type == SDL_KEYDOWN) {
+            } else if (evenement.type == SDL_KEYDOWN) {                                                 // Touche appuyée
                 if (evenement.key.keysym.sym == SDLK_ESCAPE) {
                     status = 0;
                 } else {
-                    key = key_get(evenement.key.keysym.scancode);
-                    if(key != -1) {
-                        memory.CLAVIER[key & 0xF] = 1;
+                    Pkey = key_get(evenement.key.keysym.scancode);                                      // Récupération du code héxa de la touche
+                    if(Pkey != -1) {                                                                    
+                        memory.CLAVIER[Pkey & 0xF] = 1;                                                 // Touche est reconnue on la met appuyée dans CLAVIER
                     }
                 }
-            } else if(evenement.type == SDL_KEYUP) {
-                key = key_get(evenement.key.keysym.scancode);
-                if(key != -1) {
-                    memory.CLAVIER[key & 0xF] = 0;
+            } else if(evenement.type == SDL_KEYUP) {                                                    // Touche relachée
+                Pkey = key_get(evenement.key.keysym.scancode);                                          // Récupération du code héxa de la touche
+                if(Pkey != -1) {
+                    memory.CLAVIER[Pkey & 0xF] = 0;                                                     // Touche est reconnue on la met relachée dans CLAVIER
                 }
             }
         }
 
-        for(cycle = 0; cycle<10 && status; cycle++) {
+        for(cycle = 0; cycle<10 && status; cycle++) {                                                   // Execution de 10 instructions
             if(fetch_decode_exe(&memory) == 0) {
                 status = 0;
             }
         }
 
-        SDL_SetRenderDrawColor(rendu, 0, 0, 0, 255);                        // Fond noir
+        SDL_SetRenderDrawColor(rendu, 0, 0, 0, 255);                                                    // Fond noir
 
-        if(memory.MOD_ECR) {
-            SDL_RenderClear(rendu);
-            SDL_SetRenderDrawColor(rendu, 255, 255, 255, 255);
+        if(memory.MOD_ECR) {                                                                            // Ecran est il a mettre à jour
+            SDL_RenderClear(rendu);                                                                     // Clear de l'écran
+            SDL_SetRenderDrawColor(rendu, 255, 255, 255, 255);                                          // Couleur blanche pour le rendu
             for(int y =0; y<32; y++) {
                 for(int x=0; x<64; x++) {
                     if(memory.ECRAN[y][x]) {
-                        SDL_Rect pixel = {x * 10, y * 10, 10, 10};
-                        SDL_RenderFillRect(rendu, &pixel);
+                        SDL_Rect pixel = {x * 10 * FACTEUR, y * 10 * FACTEUR, 10 * FACTEUR, 10 * FACTEUR};// Création d'un pixel 10 fois plus grand qu'un pixel
+                        SDL_RenderFillRect(rendu, &pixel);                                              // Rendu du pixel à l'endroit ou il y a un 1 dans ECRAN
                     }
                 }
             }
-            memory.MOD_ECR = false;
-            SDL_RenderPresent(rendu);                                           // Affichage des modifs
+            memory.MOD_ECR = false;                                                                     // Ecran mis à jour
+            SDL_RenderPresent(rendu);                                                                   // Affichage des modifs
         }
 
 
 
         if(memory.TIMER_S > 0) {
-            SDL_PauseAudioDevice(peripherique, 0);
+            SDL_PauseAudioDevice(peripherique, 0);                                                      // Marche du son
         } else {
-            SDL_PauseAudioDevice(peripherique, 1);
-        }
+            SDL_PauseAudioDevice(peripherique, 1);                                                      // Arret du son
+        } 
         
-        tick_timers(&memory);
-        
-        Uint32 ecoule = SDL_GetTicks() - debut;
+        tick_timers(&memory);                                                                           // Décrémentation des timers
+
+        Uint32 ecoule = SDL_GetTicks() - debut;                                                         // Temps fin d'éxecution
         if (ecoule < 16) {
-            SDL_Delay(16 - ecoule);                                     // Délai de 16ms pile
+            SDL_Delay(16 - ecoule);                                                                     // Délai adapté pour attendre 16ms
         }
     }
 
-    SDL_CloseAudioDevice(peripherique);
+    SDL_CloseAudioDevice(peripherique);                                                                 // Fermeture de tout ce qui a été ouvert
     SDL_DestroyRenderer(rendu);
     SDL_DestroyWindow(fenetre);
     SDL_Quit();
 
-    if(DEBUG) memory_debug(&memory);
+    if(DEBUG) memory_debug(&memory);                                                                    // Affichage de l'état de la machine
 
     return EXIT_SUCCESS;
 }

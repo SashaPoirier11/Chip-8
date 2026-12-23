@@ -1,5 +1,6 @@
 #include <platform.h>
 
+// Renvoie le code héxa correspondant à la touche appuyée -1 sinon
 
 int key_get(SDL_Scancode key) {
     switch (key) {
@@ -57,6 +58,8 @@ int key_get(SDL_Scancode key) {
     }
 }
 
+
+// Génère un son
 
 void rappel_audio(void *userdata, Uint8 *stream, int len) {
     EtatAudio *etat = (EtatAudio *)userdata;

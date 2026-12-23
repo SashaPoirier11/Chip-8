@@ -4,10 +4,10 @@
 // Initialisation de la mémoire (PC + police)
 
 void init_memory(MEMORY_Type * memory) {
-    memory->PC = 0x200;
-    init_police(memory->MEM);
-    memory->MOD_ECR = true;
-    memory->KEY_PRESSED = -1;
+    memory->PC = 0x200;                         // PC = 0x200
+    init_police(memory->MEM);                   // Chargement de la police de base
+    memory->MOD_ECR = true;                     // Imprimer l'écran
+    memory->KEY_PRESSED = -1;                   // Aucune touche pressée
 
     if(DEBUG) {
         int i;
@@ -378,7 +378,7 @@ void memory_debug(MEMORY_Type * memory) {
         if(i%8 == 0) printf("\n");
         printf("PILE[0x%X] : %X  ", i, memory->PILE[i]);
     }
-    printf("\n SP = %X \n", memory->SP);                // Affichage de SP
+    printf("\n SP = %X \n TIMER_D = %hhu, TIMER_S = %hhu \n", memory->SP, memory->TIMER_D, memory->TIMER_S);   // Affichage de SP + timers
     for(int y=0; y<32; y++) {                           // Affichage de l'écran
         for(int x=0; x<64; x++) {
             if(memory->ECRAN[y][x]) printf("#");
@@ -386,6 +386,11 @@ void memory_debug(MEMORY_Type * memory) {
         }
         printf("\n");
     }
+    for(int i=0; i<16; i++) {                           // Affichage de la clavier
+        if(i%8 == 0) printf("\n");
+        printf("CLAVIER[0x%X] : %X  ", i, memory->CLAVIER[i]);
+    }
+    printf("\n MOD_ECR = %b, KEY_PRESSED = %d \n", memory->MOD_ECR, memory->KEY_PRESSED);
 }
 
 

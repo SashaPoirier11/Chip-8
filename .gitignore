@@ -1,4 +1,3 @@
-bin/
 *.o
 chip8_debug
 chip8

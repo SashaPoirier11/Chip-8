@@ -33,6 +33,11 @@ int main(int argc, char *argv[]) {
     srand((unsigned int) time(NULL));
     init_memory(&memory);
     
+    if(argc != 2) {
+        fprintf(stderr, "Nombre d'argument non correct ./chip8 nom_de_la_ROM \n");
+        return EXIT_FAILURE;
+    }
+
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {                                                // Initialisation de SDL
         fprintf(stderr, "SDL_Init : %s\n", SDL_GetError());
         return EXIT_FAILURE;
@@ -63,13 +68,6 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    if(argc != 2) {
-        fprintf(stderr, "SDL_CreateRenderer : %s\n", SDL_GetError());
-        SDL_CloseAudioDevice(peripherique);
-        SDL_DestroyWindow(fenetre);
-        SDL_Quit();
-        return EXIT_FAILURE;
-    }
 
     int cycle;
     int key;

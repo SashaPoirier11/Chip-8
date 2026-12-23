@@ -64,8 +64,9 @@ int load_ROM(char * nom_rom, MEMORY_Type * memory) {
             }
         } while(!feof(rom) && nb_octet < 3584);     // Vérif fin du fichier ou fin de mémoire
 
-        if(nb_octet >= 3584) {
+        if(nb_octet > 3584) {
             fprintf(stderr, "ROM trop grande, pas entièrement chargée \n");
+            fclose(rom);
             return 0;
         }
         fclose(rom);
@@ -117,7 +118,7 @@ int fetch_decode_exe(MEMORY_Type * memory) {
                             memory->PC = memory->PILE[memory->SP];
                         } else {
                             fprintf(stderr, "Stack empty, 0x%X : %X \n", memory->PC -2, instru);
-                            //return 0;
+                            return 0;
                         }
                         break;
                     case 0x0E0 :                                                                    // Efface l'écran
@@ -335,7 +336,7 @@ int fetch_decode_exe(MEMORY_Type * memory) {
                         }
                         break;
                     case 0x65 :                                                                     // Chargement de X+1 valeurs dans la mémoire à partir de I dans les registres 0 à X
-                        if(memory->I < 0xFFF - X) {
+                        if(memory->I <= 0xFFF - X) {
                             for(i=0; i<=X; i++) {
                                 memory->V[i] = memory->MEM[memory->I+i];
                             }
@@ -374,7 +375,7 @@ void memory_debug(MEMORY_Type * memory) {
     printf("PC = 0x%X \n", memory->PC);                 // Affichage de PC
     for(int i=0; i<16; i++) {                           // Affichage de la pile
         if(i%8 == 0) printf("\n");
-        printf("PILE[0x%X] : %X  ", i, memory->V[i]);
+        printf("PILE[0x%X] : %X  ", i, memory->PILE[i]);
     }
     printf("\n SP = %X \n", memory->SP);                // Affichage de SP
     for(int y=0; y<32; y++) {                           // Affichage de l'écran

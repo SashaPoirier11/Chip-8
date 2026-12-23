@@ -74,6 +74,8 @@ int main(int argc, char *argv[]) {
     status = load_ROM(argv[1], &memory);
 
     while (status) {
+        Uint32 debut = SDL_GetTicks();
+
         while (SDL_PollEvent(&evenement)) {
             if (evenement.type == SDL_QUIT) {
                 status = 0;
@@ -126,7 +128,11 @@ int main(int argc, char *argv[]) {
         }
         
         tick_timers(&memory);
-        SDL_Delay(16);                                                      // Delai de 16
+        
+        Uint32 ecoule = SDL_GetTicks() - debut;
+        if (ecoule < 16) {
+            SDL_Delay(16 - ecoule);                                     // Délai de 16ms pile
+        }
     }
 
     SDL_CloseAudioDevice(peripherique);

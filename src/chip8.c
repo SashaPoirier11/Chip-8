@@ -64,7 +64,8 @@ int load_ROM(char * nom_rom, MEMORY_Type * memory) {
             }
         } while(!feof(rom) && nb_octet < 3584);     // Vérif fin du fichier ou fin de mémoire
 
-        if(nb_octet > 3584) {
+        fread(&octet, 1, 1, rom);
+        if(nb_octet >= 3584 && !feof(rom)) {
             fprintf(stderr, "ROM trop grande, pas entièrement chargée \n");
             fclose(rom);
             return 0;

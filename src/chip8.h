@@ -12,8 +12,8 @@ typedef struct{unsigned char MEM[4096]; unsigned char V[16]; unsigned short I; u
 
 void init_memory(MEMORY_Type *);
 void init_police(unsigned char *);
-void load_ROM(char *, MEMORY_Type *);
-int fetch_decode(MEMORY_Type *);
+int load_ROM(char *, MEMORY_Type *);
+int fetch_decode_exe(MEMORY_Type *);
 void memory_debug(MEMORY_Type *);
 void dessine(MEMORY_Type *, unsigned short, unsigned char, unsigned char);
 void tick_timers(MEMORY_Type *);

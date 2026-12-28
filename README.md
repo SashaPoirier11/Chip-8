@@ -59,6 +59,15 @@ comptent, pas les lettres imprimées. Par exemple, la touche CHIP-8 `A`
 est la touche imprimée `W` sur AZERTY, et la touche `E` est la touche
 imprimée `F`.
 
+## Vitesse d'exécution et palette de couleurs
+
+`F1` diminue le nombre d'instruction exécutées entre chaque image 
+(1,2,5,10,20,30,60) par défaut on exécute 10 instructions par image.
+`F3` augmente le nombre d'instruction exécutées entre chaque image.
+`F2` met en pause l'exécution.
+`F4` permet de changer la palette de couleurs utilisée pour faire le
+rendu de l'écran.
+
 ## Architecture
 
 Le cœur de l'émulateur est séparé de la plateforme :

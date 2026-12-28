@@ -126,9 +126,8 @@ int fetch_decode_exe(MEMORY_Type * memory) {
                         memset(memory->ECRAN, 0, sizeof(memory->ECRAN));
                         memory->MOD_ECR = true;                                                     // Ecran à mettre à jour
                         break;
-                    default :
-                        fprintf(stderr, "Erreur, instruction %X inexistante à l'adresse 0x%X \n", instru, memory->PC -2);
-                        return 0;
+                    default :                                                                       // Instruction 0NNN
+                        break;
                 }
                 break;
             case 0x1 :                                                                              // Branchement PC sur NNN sans retour

@@ -19,8 +19,17 @@ int main(int argc, char *argv[]) {
     SDL_AudioSpec obtenu = {0};
     SDL_AudioDeviceID peripherique;
 
+
+    char titre[64];
     int status = 1;
     MEMORY_Type memory = {0};
+    int instr_par_image[7] = {1,2,5,10,20,30,60};        // Nb d'instructions par image
+    int ipi = 3;
+    bool pause = false;
+    unsigned char palette[6][2][4] = {{{0,0,0,255},{255,255,255,255}}, {{0,10,0,255},{51,255,51,255}}, {{20,10,0,255},{255,176,0,255}}, 
+                        {{155,188,15,255},{15,56,15,255}}, {{10,15,40,255},{220,230,255,255}}, {{30,0,10,255},{255,80,80,255}}};
+    int etat_color = 0;
+
     voulu.freq = 44100;              // échantillons par seconde 
     voulu.format = AUDIO_S16SYS;     // chaque échantillon : entier signé 16 bits 
     voulu.channels = 1;              // mono, un seul canal
@@ -81,6 +90,21 @@ int main(int argc, char *argv[]) {
             } else if (evenement.type == SDL_KEYDOWN) {                                                 // Touche appuyée
                 if (evenement.key.keysym.sym == SDLK_ESCAPE) {
                     status = 0;
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F1) {
+                    if(ipi == 0) {
+                        pause = true;
+                    } else {
+                        ipi -=1;
+                    }
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F3) {
+                    if(ipi < 6) {
+                        ipi +=1;
+                    }
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F2) {
+                    pause = !pause;
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F4) {
+                    etat_color = (etat_color + 1) % 6;
+                    memory.MOD_ECR = true;
                 } else {
                     Pkey = key_get(evenement.key.keysym.scancode);                                      // Récupération du code héxa de la touche
                     if(Pkey != -1) {                                                                    
@@ -95,17 +119,24 @@ int main(int argc, char *argv[]) {
             }
         }
 
-        for(cycle = 0; cycle<10 && status; cycle++) {                                                   // Execution de 10 instructions
+        if(pause) {
+            SDL_SetWindowTitle(fenetre, "CHIP-8 -- Pause");
+        } else {
+            snprintf(titre, sizeof(titre), "CHIP-8 -- %d instr/image (%d Hz)", instr_par_image[ipi], instr_par_image[ipi]*60);
+            SDL_SetWindowTitle(fenetre, titre);
+        }
+
+        for(cycle = 0; cycle<instr_par_image[ipi] && status && (!pause); cycle++) {                                                   // Execution de 10 instructions
             if(fetch_decode_exe(&memory) == 0) {
                 status = 0;
             }
         }
 
-        SDL_SetRenderDrawColor(rendu, 0, 0, 0, 255);                                                    // Fond noir
+        SDL_SetRenderDrawColor(rendu, palette[etat_color][0][0], palette[etat_color][0][1], palette[etat_color][0][2], palette[etat_color][0][3]);                                                    // Fond noir
 
         if(memory.MOD_ECR) {                                                                            // Ecran est il a mettre à jour
             SDL_RenderClear(rendu);                                                                     // Clear de l'écran
-            SDL_SetRenderDrawColor(rendu, 255, 255, 255, 255);                                          // Couleur blanche pour le rendu
+            SDL_SetRenderDrawColor(rendu, palette[etat_color][1][0], palette[etat_color][1][1], palette[etat_color][1][2], palette[etat_color][1][3]);   // Couleur blanche pour le rendu
             for(int y =0; y<32; y++) {
                 for(int x=0; x<64; x++) {
                     if(memory.ECRAN[y][x]) {

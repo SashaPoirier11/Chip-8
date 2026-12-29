@@ -20,15 +20,19 @@ int main(int argc, char *argv[]) {
     SDL_AudioDeviceID peripherique;
 
 
-    char titre[64];
-    int status = 1;
-    MEMORY_Type memory = {0};
-    int instr_par_image[7] = {1,2,5,10,20,30,60};        // Nb d'instructions par image
-    int ipi = 3;
-    bool pause = false;
+    char titre[64];                                     // Titre de la fenetre
+    int status = 1;                                     // Status du programme 1=OK 0=Erreur
+    MEMORY_Type memory = {0};                           // Etat de la machine
+    int instr_par_image[7] = {1,2,5,10,20,30,60};       // Nb d'instructions par image
+    int ipi = 3;                                        // indice dans le tableau instr_par_image
+    bool pause = false;                                 // Pause de l'execution
     unsigned char palette[6][2][4] = {{{0,0,0,255},{255,255,255,255}}, {{0,10,0,255},{51,255,51,255}}, {{20,10,0,255},{255,176,0,255}}, 
                         {{155,188,15,255},{15,56,15,255}}, {{10,15,40,255},{220,230,255,255}}, {{30,0,10,255},{255,80,80,255}}};
-    int etat_color = 0;
+    int etat_color = 0;                                 // Indice dans le tableau des palettes
+    static MEMORY_Type tab_rewind[600] = {0};           // Tableau des états sauvegardés
+    bool etat_rewind = false;                           // Rewind en cours
+    int indice_rewind = 0;                              // Indice dans le tableau etat_rewind
+    int nb_rewind_charge = 0;                           // Nombre de sauvegarde réalisées dans le tableau
 
     voulu.freq = 44100;              // échantillons par seconde 
     voulu.format = AUDIO_S16SYS;     // chaque échantillon : entier signé 16 bits 
@@ -90,21 +94,30 @@ int main(int argc, char *argv[]) {
             } else if (evenement.type == SDL_KEYDOWN) {                                                 // Touche appuyée
                 if (evenement.key.keysym.sym == SDLK_ESCAPE) {
                     status = 0;
-                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F1) {
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F1) {                           // Diminuer le nombre d'instructions par images
                     if(ipi == 0) {
                         pause = true;
                     } else {
                         ipi -=1;
                     }
-                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F3) {
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F3) {                           // Augmenter le nombre d'instruction par image
                     if(ipi < 6) {
                         ipi +=1;
                     }
-                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F2) {
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F2) {                           // Mettre en pause le déroulement des instructions
                     pause = !pause;
-                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F4) {
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F4) {                           // Basculer de palette de couleurs
                     etat_color = (etat_color + 1) % 6;
                     memory.MOD_ECR = true;
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F5) {                           // Sauvegarde de l'état de la machine dans le fichier ./saves
+                    sauvegarde(argv[1], memory);
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F6) {                           // Charge la sauvegarde de l'état de la machine correspondant à la ROM chargée
+                    chargement_save(argv[1], &memory);
+                    nb_rewind_charge = 0;
+                    indice_rewind = 0;
+                    etat_rewind = false;
+                } else if(evenement.key.keysym.scancode == SDL_SCANCODE_F7) {                           // Défilement en arrière des états précédent de la machine
+                    etat_rewind = true;
                 } else {
                     Pkey = key_get(evenement.key.keysym.scancode);                                      // Récupération du code héxa de la touche
                     if(Pkey != -1) {                                                                    
@@ -112,9 +125,13 @@ int main(int argc, char *argv[]) {
                     }
                 }
             } else if(evenement.type == SDL_KEYUP) {                                                    // Touche relachée
-                Pkey = key_get(evenement.key.keysym.scancode);                                          // Récupération du code héxa de la touche
-                if(Pkey != -1) {
-                    memory.CLAVIER[Pkey & 0xF] = 0;                                                     // Touche est reconnue on la met relachée dans CLAVIER
+                if(evenement.key.keysym.scancode == SDL_SCANCODE_F7) {                                  // Arret du défilement
+                    etat_rewind = false;
+                } else {
+                    Pkey = key_get(evenement.key.keysym.scancode);                                      // Récupération du code héxa de la touche
+                    if(Pkey != -1) {
+                        memory.CLAVIER[Pkey & 0xF] = 0;                                                 // Touche est reconnue on la met relachée dans CLAVIER
+                    }
                 }
             }
         }
@@ -126,7 +143,25 @@ int main(int argc, char *argv[]) {
             SDL_SetWindowTitle(fenetre, titre);
         }
 
-        for(cycle = 0; cycle<instr_par_image[ipi] && status && (!pause); cycle++) {                                                   // Execution de 10 instructions
+        if(!etat_rewind && !pause) {                                                                    // Sauvegarde de l'état de la machine
+            unsigned char CLAV[16] = {0};
+            tab_rewind[indice_rewind] = memory;                                                         // Sauvegarde dans le tableau
+            memcpy(&(tab_rewind[indice_rewind].CLAVIER), CLAV, 16*sizeof(unsigned char));               // Mise à 0 des touches pressées
+            tab_rewind[indice_rewind].MOD_ECR = true;                                                   // Mise à jour de l'écran à faire
+            indice_rewind = (indice_rewind+1)%600;
+            if(nb_rewind_charge < 600) nb_rewind_charge +=1;
+        } else if(etat_rewind){                                                                         // Défilement en cours
+            if(nb_rewind_charge > 0) {                                                                  // Si on a assez d'état sauvegardés
+                if(indice_rewind == 0) indice_rewind = 599;
+                else indice_rewind -=1;
+                nb_rewind_charge -=1;
+                memory = tab_rewind[indice_rewind];                                                     // On récupère l'ancien état
+            }
+        }
+                    
+
+
+        for(cycle = 0; (cycle<instr_par_image[ipi] && status && (!pause) && (!etat_rewind)); cycle++) { // Execution d'instructions
             if(fetch_decode_exe(&memory) == 0) {
                 status = 0;
             }

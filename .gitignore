@@ -1,3 +1,4 @@
 *.o
 chip8_debug
 chip8
+*.sav

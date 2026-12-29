@@ -21,3 +21,5 @@ int fetch_decode_exe(MEMORY_Type *);
 void memory_debug(MEMORY_Type *);
 void dessine(MEMORY_Type *, unsigned short, unsigned char, unsigned char);
 void tick_timers(MEMORY_Type *);
+void sauvegarde(char *, MEMORY_Type);
+void chargement_save(char *, MEMORY_Type *);

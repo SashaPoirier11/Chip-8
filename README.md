@@ -68,6 +68,13 @@ imprimée `F`.
 `F4` permet de changer la palette de couleurs utilisée pour faire le
 rendu de l'écran.
 
+## Sauvegarde et rembobinage
+
+`F5` permet de créer fichier de sauvegarde de l'état de la machine dans 
+./saves associé à la ROM chargée. `F6` permet de charger une sauvegarde 
+lié à la ROM chargée si elle existe. `F7` permet en maintenant la touche
+de rembobiner puis repartir en relachant.
+
 ## Architecture
 
 Le cœur de l'émulateur est séparé de la plateforme :

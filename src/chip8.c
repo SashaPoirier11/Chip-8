@@ -417,3 +417,40 @@ void tick_timers(MEMORY_Type * memory) {
     if(memory->TIMER_D != 0) memory->TIMER_D -= 1;
     if(memory->TIMER_S != 0) memory->TIMER_S -= 1;
 }
+
+
+// Sauvegarde l'etat de la machine dans un fichier dans le dossier ./saves
+
+void sauvegarde(char * source, MEMORY_Type memory) {
+    FILE * save;
+    char * buffer1 = strrchr(source, '/');                                              // récupération de /NomDuFichier
+    char buffer2[64];
+    snprintf(buffer2, 64, "saves%s.sav", buffer1);                                      // Création du nom de la sauvegarde saves/NomDuFichier.sav
+    save = fopen(buffer2, "wb");
+    if(save != NULL) {
+        if(fwrite(&memory, sizeof(MEMORY_Type), 1, save) != 1) {                        // Ecriture de la structure dans le fichier
+            fprintf(stderr, "Erreur lors de l'écriture de la sauvegarde \n");
+        }
+        fclose(save);
+    } else fprintf(stderr, "Impossible de faire une sauvegarde, echec de création du fichier \n");
+}
+
+// Charge une sauvegarde de l'etat de la machine si elle existe
+
+void chargement_save(char * source, MEMORY_Type * memory) {
+    FILE * save;
+    char * buffer1 = strrchr(source, '/');                                              // récupération de /NomDuFichier
+    char buffer2[64];
+    snprintf(buffer2, 64, "saves%s.sav", buffer1);                                      // Création du nom de la sauvegarde saves/NomDuFichier.sav
+    save = fopen(buffer2, "rb");
+    if(save != NULL) {
+        MEMORY_Type temp = {0};
+        if(fread(&temp, sizeof(MEMORY_Type), 1, save) == 1) {                           // Lecture du fichier
+            unsigned char CLAV[16] = {0};                                               
+            *memory = temp;
+            memory->MOD_ECR = true;                                                     // Mise à jour de l'écran à faire
+            memcpy(&(memory->CLAVIER), CLAV, 16*sizeof(unsigned char));                 // Mise à 0 du clavier pour éviter les touches bloquées
+        } else fprintf(stderr, "Erreur lors de la lecture de la sauvegarde \n");
+        fclose(save);
+    } else fprintf(stderr, "Impossible d'ouvrir une sauvegarde \n");
+}
